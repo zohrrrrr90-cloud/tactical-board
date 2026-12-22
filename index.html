@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تحلیل تاکتیکی فوتبال</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#071522">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/53/53283.png">
+  <style>
+    :root {
+      --bg: #071522;
+      --panel: #0d1f33;
+      --panel-2: #122942;
+      --border: #1e3a57;
+      --text: #f0f4f8;
+      --muted: #94a3b8;
+      --accent: #facc15;
+      --blue: #38bdf8;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: Tahoma, "Vazirmatn", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: bold;
+      font-size: 15px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button, .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--blue); }
+    button.active {
+      background: var(--blue);
+      color: #061421;
+      border-color: var(--blue);
+      font-weight: bold;
+    }
+    button.accent { background: var(--accent); color: #071522; border-color: var(--accent); font-weight: bold; }
+    button.danger { background: #7f1d1d; border-color: var(--danger); }
+    button.success { background: #14532d; border-color: var(--success); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .toolbar-wrap {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .name-input {
+      background: #081827;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      min-width: 170px;
+      flex: 1;
+      max-width: 260px;
+    }
+    .selection-bar {
+      background: #0c2c4a;
+      border: 1px solid var(--blue);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .selection-bar.show { display: flex; }
+
+    .stage-container {
+      position: relative;
+      width: 100%;
+      height: 58vh;
+      min-height: 360px;
+      max-height: 680px;
+      background: #030911;
+      overflow: hidden;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas#stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    .zoom-overlay {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      display: flex;
+      gap: 5px;
+      background: rgba(7, 21, 34, 0.85);
+      padding: 4px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 10;
+    }
+    .zoom-badge {
+      font-size: 12px;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      color: var(--accent);
+      font-weight: bold;
+    }
+    .polygon-confirm {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 6px;
+      background: rgba(7, 21, 34, 0.92);
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      z-index: 10;
+    }
+    .polygon-confirm.show { display: flex; }
+
+    .panel-section {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--accent);
+      margin: 0;
+    }
+    .edit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card label {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+    input[type="color"] {
+      width: 34px;
+      height: 30px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .empty-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+      pointer-events: none;
+      text-align: center;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">⚽ تحلیل تاکتیکی فوتبال</div>
+  <div class="header-actions">
+    <label class="btn accent">
+      📂 ورود عکس
+      <input type="file" id="fileInput" accept="image/*" hidden />
+    </label>
+    <button id="undoBtn" title="بازگشت">↩︎ قبلی</button>
+    <button id="redoBtn" title="جلو">↪︎ بعدی</button>
+    <button id="exportBtn" class="success">💾 ذخیره تصویر</button>
+  </div>
+</header>
+
+<div class="toolbar-wrap">
+  <div class="row">
+    <input type="text" id="playerNameInput" class="name-input" placeholder="نام بازیکن را وارد کنید..." />
+    <label style="font-size:12px;display:flex;align-items:center;gap:4px;">
+      رنگ:
+      <input type="color" id="colorPicker" value="#facc15" />
+    </label>
+    <label style="font-size:12px;display:flex;align-items:center;gap:4px;">
+      ضخامت:
+      <input type="range" id="sizeRange" min="1" max="14" value="4" style="width:80px;" />
+    </label>
+    <button id="fillToggleBtn" title="پر یا توخالی">توخالی</button>
+  </div>
+
+  <div class="row" id="toolsRow">
+    <button data-tool="select" class="active">✋ انتخاب</button>
+    <button data-tool="pan">🖐 حرکت</button>
+    <button data-tool="circle">⚪ دایره</button>
+    <button data-tool="ellipse">⬭ بیضی</button>
+    <button data-tool="ring">⭕ حلقه</button>
+    <button data-tool="arrow">➜ فلش</button>
+    <button data-tool="line">╱ خط</button>
+    <button data-tool="dashed">┄ خط‌چین</button>
+    <button data-tool="path">〰 مسیر</button>
+    <button data-tool="text">🅣 متن</button>
+    <button data-tool="spaceRect">▦ فضای مستطیلی</button>
+    <button data-tool="spacePoly">⬠ چندضلعی</button>
+  </div>
+
+  <div class="selection-bar" id="selectionBar">
+    <span style="font-size:12px;color:var(--blue);font-weight:bold;">شکل انتخاب شده:</span>
+    <button id="renameBtn">اسم این شکل</button>
+    <button id="dupBtn">کپی شکل</button>
+    <button id="delBtn" class="danger">حذف شکل</button>
+    <button id="deselectBtn">✕ بستن انتخاب</button>
+  </div>
+</div>
+
+<div class="stage-container" id="stageContainer">
+  <canvas id="stage"></canvas>
+  <div class="empty-hint" id="emptyHint">
+    <div style="font-size:16px;color:var(--text);">برای شروع، یک عکس از مسابقه وارد کنید</div>
+    <div style="font-size:12px;">پشتیبانی کامل از لمس، زوم دو انگشتی و جابه‌جایی اشکال</div>
+  </div>
+  <div class="polygon-confirm" id="polyConfirm">
+    <button id="polyCloseBtn" class="success">✔ بستن چندضلعی</button>
+    <button id="polyCancelBtn" class="danger">✕ لغو</button>
+  </div>
+  <div class="zoom-overlay">
+    <button id="zoomOutBtn">➖</button>
+    <div class="zoom-badge" id="zoomBadge">100%</div>
+    <button id="zoomInBtn">➕</button>
+    <button id="zoomResetBtn">⊡ اندازه اصلی</button>
+  </div>
+</div>
+
+<section class="panel-section">
+  <h3 class="section-title">ویرایش عکس و بهینه‌سازی</h3>
+  <div class="edit-grid">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:13px;">✂︎ حذف بازیکن</strong>
+        <button id="eraseModeBtn">فعال‌سازی قلم</button>
+      </div>
+      <label>اندازه قلم: <span id="brushVal">24</span>
+        <input type="range" id="brushSize" min="8" max="70" value="24" />
+      </label>
+      <div class="row">
+        <button id="applyEraseBtn" class="success" disabled>✔︎ حذف کن</button>
+        <button id="clearMaskBtn" disabled>پاک‌کردن رنگ</button>
+        <button id="undoImgBtn" disabled>↶ برگشت ویرایش عکس</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong style="font-size:13px;">✨ بهبود کیفیت عکس</strong>
+      <label>قدرت بهبود: <span id="enhVal">5</span>
+        <input type="range" id="enhRange" min="0" max="10" value="5" />
+      </label>
+      <div class="row">
+        <button id="applyEnhBtn" class="accent">اعمال بهبود</button>
+        <button id="beforeAfterBtn">مقایسه قبل/بعد</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong style="font-size:13px;">⤢ افزایش رزولوشن ×۲</strong>
+      <span style="font-size:12px;color:var(--muted);">افزایش ابعاد تصویر به دو برابر بدون جابه‌جایی اشکال تاکتیکی</span>
+      <button id="upscaleBtn" class="accent">اجرای افزایش رزولوشن ×۲</button>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const container = document.getElementById('stageContainer');
+  const emptyHint = document.getElementById('emptyHint');
+
+  // Image canvas (source of truth for pixels)
+  let imgCanvas = document.createElement('canvas');
+  let imgCtx = imgCanvas.getContext('2d');
+  let hasImage = false;
+  let imgHistory = []; // dataURL snapshots for photo edits
+  let originalBeforeEnh = null;
+  let showingBefore = false;
+
+  // Mask canvas for player removal (in image pixel coordinates)
+  let maskCanvas = document.createElement('canvas');
+  let maskCtx = maskCanvas.getContext('2d');
+  let eraseMode = false;
+  let isErasing = false;
+  let hasMask = false;
+
+  // View transform
+  let scale = 1, offsetX = 0, offsetY = 0;
+
+  // Tools & Shapes (all coordinates normalized 0..1 relative to image dimensions)
+  let currentTool = 'select';
+  let currentColor = '#facc15';
+  let currentWidth = 4;
+  let currentFilled = false;
+  let shapes = [];
+  let selectedId = null;
+
+  // History for undo/redo
+  let history = [];
+  let historyIndex = -1;
+
+  // Interaction state
+  let activePointers = new Map();
+  let lastPinchDist = null;
+  let lastPinchCenter = null;
+  let dragState = null; // { mode, startImg, shapeSnapshot, startPointer, handle }
+  let polyPoints = [];
+
+  // UI refs
+  const fileInput = document.getElementById('fileInput');
+  const playerNameInput = document.getElementById('playerNameInput');
+  const colorPicker = document.getElementById('colorPicker');
+  const sizeRange = document.getElementById('sizeRange');
+  const fillToggleBtn = document.getElementById('fillToggleBtn');
+  const selectionBar = document.getElementById('selectionBar');
+  const polyConfirm = document.getElementById('polyConfirm');
+  const zoomBadge = document.getElementById('zoomBadge');
+  const undoBtn = document.getElementById('undoBtn');
+  const redoBtn = document.getElementById('redoBtn');
+  const eraseModeBtn = document.getElementById('eraseModeBtn');
+  const brushSize = document.getElementById('brushSize');
+  const brushVal = document.getElementById('brushVal');
+  const applyEraseBtn = document.getElementById('applyEraseBtn');
+  const clearMaskBtn = document.getElementById('clearMaskBtn');
+  const undoImgBtn = document.getElementById('undoImgBtn');
+  const enhRange = document.getElementById('enhRange');
+  const enhVal = document.getElementById('enhVal');
+
+  function resizeCanvas() {
+    const rect = container.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function getBaseFit() {
+    if (!hasImage) return { x: 0, y: 0, w: 0, h: 0 };
+    const cw = container.clientWidth, ch = container.clientHeight;
+    const ratio = Math.min(cw / imgCanvas.width, ch / imgCanvas.height);
+    const w = imgCanvas.width * ratio;
+    const h = imgCanvas.height * ratio;
+    return { x: (cw - w) / 2, y: (ch - h) / 2, w, h, ratio };
+  }
+
+  function screenToNorm(sx, sy) {
+    const fit = getBaseFit();
+    if (!fit.w) return { x: 0, y: 0 };
+    const cw = container.clientWidth, ch = container.clientHeight;
+    const worldX = (sx - cw / 2 - offsetX) / scale + cw / 2;
+    const worldY = (sy - ch / 2 - offsetY) / scale + ch / 2;
+    return { x: (worldX - fit.x) / fit.w, y: (worldY - fit.y) / fit.h };
+  }
+
+  function normToScreen(nx, ny) {
+    const fit = getBaseFit();
+    const cw = container.clientWidth, ch = container.clientHeight;
+    const worldX = fit.x + nx * fit.w;
+    const worldY = fit.y + ny * fit.h;
+    return {
+      x: (worldX - cw / 2) * scale + cw / 2 + offsetX,
+      y: (worldY - ch / 2) * scale + ch / 2 + offsetY
+    };
+  }
+
+  function saveState() {
+    const snapshot = JSON.stringify({ shapes, selectedId });
+    if (historyIndex < history.length - 1) history = history.slice(0, historyIndex + 1);
+    history.push(snapshot);
+    if (history.length > 60) history.shift();
+    else historyIndex++;
+    updateUndoRedoUI();
+  }
+
+  function updateUndoRedoUI() {
+    undoBtn.disabled = historyIndex <= 0;
+    redoBtn.disabled = historyIndex >= history.length - 1;
+    undoImgBtn.disabled = imgHistory.length <= 1;
+  }
+
+  undoBtn.onclick = () => {
+    if (historyIndex <= 0) return;
+    historyIndex--;
+    const st = JSON.parse(history[historyIndex]);
+    shapes = st.shapes;
+    selectedId = st.selectedId;
+    syncSelectionUI();
+    render();
+    updateUndoRedoUI();
+  };
+  redoBtn.onclick = () => {
+    if (historyIndex >= history.length - 1) return;
+    historyIndex++;
+    const st = JSON.parse(history[historyIndex]);
+    shapes = st.shapes;
+    selectedId = st.selectedId;
+    syncSelectionUI();
+    render();
+    updateUndoRedoUI();
+  };
+
+  function pushImgHistory() {
+    imgHistory.push(imgCanvas.toDataURL('image/png'));
+    if (imgHistory.length > 8) imgHistory.shift();
+    updateUndoRedoUI();
+  }
+
+  function loadImageFromDataURL(url) {
+    const im = new Image();
+    im.onload = () => {
+      imgCanvas.width = im.width;
+      imgCanvas.height = im.height;
+      imgCtx.clearRect(0, 0, im.width, im.height);
+      imgCtx.drawImage(im, 0, 0);
+      maskCanvas.width = im.width;
+      maskCanvas.height = im.height;
+      maskCtx.clearRect(0, 0, im.width, im.height);
+      hasMask = false;
+      applyEraseBtn.disabled = true;
+      clearMaskBtn.disabled = true;
+      hasImage = true;
+      emptyHint.style.display = 'none';
+      render();
+    };
+    im.src = url;
+  }
+
+  fileInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      imgHistory = [];
+      shapes = [];
+      selectedId = null;
+      scale = 1; offsetX = 0; offsetY = 0;
+      updateZoomBadge();
+      const im = new Image();
+      im.onload = () => {
+        imgCanvas.width = im.width;
+        imgCanvas.height = im.height;
+        imgCtx.drawImage(im, 0, 0);
+        maskCanvas.width = im.width;
+        maskCanvas.height = im.height;
+        maskCtx.clearRect(0, 0, im.width, im.height);
+        hasImage = true;
+        emptyHint.style.display = 'none';
+        pushImgHistory();
+        history = []; historyIndex = -1;
+        saveState();
+        syncSelectionUI();
+        render();
+      };
+      im.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function updateZoomBadge() {
+    zoomBadge.textContent = Math.round(scale * 100) + '%';
+  }
+  document.getElementById('zoomInBtn').onclick = () => { scale = Math.min(8, scale * 1.25); updateZoomBadge(); render(); };
+  document.getElementById('zoomOutBtn').onclick = () => { scale = Math.max(0.5, scale / 1.25); updateZoomBadge(); render(); };
+  document.getElementById('zoomResetBtn').onclick = () => { scale = 1; offsetX = 0; offsetY = 0; updateZoomBadge(); render(); };
+
+  // Tools UI
+  document.querySelectorAll('#toolsRow button').forEach(btn => {
+    btn.onclick = () => {
+      if (eraseMode) toggleEraseMode(false);
+      document.querySelectorAll('#toolsRow button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTool = btn.dataset.tool;
+      if (currentTool !== 'spacePoly') {
+        polyPoints = [];
+        polyConfirm.classList.remove('show');
+      }
+      render();
+    };
+  });
+
+  function syncSelectionUI() {
+    const s = shapes.find(x => x.id === selectedId);
+    if (s) {
+      selectionBar.classList.add('show');
+      colorPicker.value = s.color;
+      sizeRange.value = s.width;
+      fillToggleBtn.textContent = s.filled ? 'پر' : 'توخالی';
+    } else {
+      selectionBar.classList.remove('show');
+      colorPicker.value = currentColor;
+      sizeRange.value = currentWidth;
+      fillToggleBtn.textContent = currentFilled ? 'پر' : 'توخالی';
+    }
+  }
+
+  colorPicker.oninput = () => {
+    const s = shapes.find(x => x.id === selectedId);
+    if (s) {
+      s.color = colorPicker.value;
+      render();
+    } else {
+      currentColor = colorPicker.value;
+    }
+  };
+  colorPicker.onchange = () => { if (selectedId) saveState(); };
+
+  sizeRange.oninput = () => {
+    const val = Number(sizeRange.value);
+    const s = shapes.find(x => x.id === selectedId);
+    if (s) {
+      s.width = val;
+      render();
+    } else {
+      currentWidth = val;
+    }
+  };
+  sizeRange.onchange = () => { if (selectedId) saveState(); };
+
+  fillToggleBtn.onclick = () => {
+    const s = shapes.find(x => x.id === selectedId);
+    if (s) {
+      s.filled = !s.filled;
+      saveState();
+      syncSelectionUI();
+      render();
+    } else {
+      currentFilled = !currentFilled;
+      syncSelectionUI();
+    }
+  };
+
+  document.getElementById('deselectBtn').onclick = () => { selectedId = null; syncSelectionUI(); render(); };
+  document.getElementById('delBtn').onclick = () => {
+    if (!selectedId) return;
+    shapes = shapes.filter(s => s.id !== selectedId);
+    selectedId = null;
+    saveState(); syncSelectionUI(); render();
+  };
+  document.getElementById('dupBtn').onclick = () => {
+    const s = shapes.find(x => x.id === selectedId);
+    if (!s) return;
+    const copy = JSON.parse(JSON.stringify(s));
+    copy.id = Date.now() + Math.random();
+    if (copy.points) copy.points.forEach(p => { p.x += 0.02; p.y += 0.02; });
+    else { copy.x1 += 0.02; copy.y1 += 0.02; copy.x2 += 0.02; copy.y2 += 0.02; }
+    shapes.push(copy);
+    selectedId = copy.id;
+    saveState(); syncSelectionUI(); render();
+  };
+  document.getElementById('renameBtn').onclick = () => {
+    const s = shapes.find(x => x.id === selectedId);
+    if (!s) return;
+    const val = prompt('نام جدید یا متن:', s.label || s.text || '');
+    if (val !== null) {
+      if (s.type === 'text') s.text = val;
+      else s.label = val;
+      saveState(); render();
+    }
+  };
+
+  document.getElementById('polyCloseBtn').onclick = () => {
+    if (polyPoints.length >= 3) {
+      const s = {
+        id: Date.now() + Math.random(),
+        type: 'spacePoly',
+        points: polyPoints.map(p => ({ ...p })),
+        color: currentColor,
+        width: currentWidth,
+        filled: true,
+        label: playerNameInput.value.trim()
+      };
+      playerNameInput.value = '';
+      shapes.push(s);
+      selectedId = s.id;
+      saveState();
+      syncSelectionUI();
+    }
+    polyPoints = [];
+    polyConfirm.classList.remove('show');
+    render();
+  };
+  document.getElementById('polyCancelBtn').onclick = () => {
+    polyPoints = [];
+    polyConfirm.classList.remove('show');
+    render();
+  };
+
+  function getShapeBounds(s) {
+    if (s.type === 'text') {
+      const cx = s.x1, cy = s.y1;
+      return { minX: cx - 0.06, minY: cy - 0.03, maxX: cx + 0.06, maxY: cy + 0.03 };
+    }
+    if (s.points && s.points.length) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of s.points) {
+        minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+      }
+      return { minX, minY, maxX, maxY };
+    }
+    return {
+      minX: Math.min(s.x1, s.x2),
+      minY: Math.min(s.y1, s.y2),
+      maxX: Math.max(s.x1, s.x2),
+      maxY: Math.max(s.y1, s.y2)
+    };
+  }
+
+  function hitTest(nx, ny) {
+    for (let i = shapes.length - 1; i >= 0; i--) {
+      const s = shapes[i];
+      const b = getShapeBounds(s);
+      const pad = 0.025;
+      if (nx >= b.minX - pad && nx <= b.maxX + pad && ny >= b.minY - pad && ny <= b.maxY + pad) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  function hitHandle(s, sx, sy) {
+    const b = getShapeBounds(s);
+    const p = normToScreen(b.maxX, b.maxY);
+    return Math.hypot(sx - p.x, sy - p.y) < 18;
+  }
+
+  function drawShape(targetCtx, s, fit, isExport = false) {
+    const tx = (nx) => (isExport ? nx * imgCanvas.width : fit.x + nx * fit.w);
+    const ty = (ny) => (isExport ? ny * imgCanvas.height : fit.y + ny * fit.h);
+    const lw = s.width * (isExport ? Math.max(1, imgCanvas.width / 600) : 1);
+
+    targetCtx.save();
+    targetCtx.strokeStyle = s.color;
+    targetCtx.fillStyle = s.color;
+    targetCtx.lineWidth = lw;
+    targetCtx.lineCap = 'round';
+    targetCtx.lineJoin = 'round';
+
+    const x1 = tx(s.x1), y1 = ty(s.y1), x2 = tx(s.x2), y2 = ty(s.y2);
+    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    const rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2;
+
+    if (s.type === 'circle' || s.type === 'ring') {
+      const r = Math.hypot(x2 - x1, y2 - y1) / 2;
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy, Math.max(4, r), 0, Math.PI * 2);
+      if (s.filled && s.type === 'circle') { targetCtx.globalAlpha = 0.35; targetCtx.fill(); targetCtx.globalAlpha = 1; }
+      if (s.type === 'ring') targetCtx.setLineDash([lw * 2, lw * 1.5]);
+      targetCtx.stroke();
+    } else if (s.type === 'ellipse') {
+      targetCtx.beginPath();
+      targetCtx.ellipse(cx, cy, Math.max(6, rx), Math.max(4, ry), 0, 0, Math.PI * 2);
+      if (s.filled) { targetCtx.globalAlpha = 0.3; targetCtx.fill(); targetCtx.globalAlpha = 1; }
+      targetCtx.stroke();
+    } else if (s.type === 'line' || s.type === 'dashed' || s.type === 'arrow') {
+      targetCtx.beginPath();
+      if (s.type === 'dashed') targetCtx.setLineDash([lw * 3, lw * 2]);
+      targetCtx.moveTo(x1, y1);
+      targetCtx.lineTo(x2, y2);
+      targetCtx.stroke();
+      if (s.type === 'arrow') {
+        targetCtx.setLineDash([]);
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const head = Math.max(10, lw * 3.5);
+        targetCtx.beginPath();
+        targetCtx.moveTo(x2, y2);
+        targetCtx.lineTo(x2 - head * Math.cos(ang - 0.5), y2 - head * Math.sin(ang - 0.5));
+        targetCtx.lineTo(x2 - head * Math.cos(ang + 0.5), y2 - head * Math.sin(ang + 0.5));
+        targetCtx.closePath();
+        targetCtx.fill();
+      }
+    } else if (s.type === 'path' && s.points && s.points.length > 1) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(tx(s.points[0].x), ty(s.points[0].y));
+      for (let i = 1; i < s.points.length; i++) targetCtx.lineTo(tx(s.points[i].x), ty(s.points[i].y));
+      targetCtx.stroke();
+    } else if (s.type === 'spaceRect') {
+      targetCtx.setLineDash([lw * 2.5, lw * 1.8]);
+      targetCtx.beginPath();
+      targetCtx.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      if (s.filled) { targetCtx.globalAlpha = 0.25; targetCtx.fill(); targetCtx.globalAlpha = 1; }
+      targetCtx.stroke();
+    } else if (s.type === 'spacePoly' && s.points && s.points.length >= 2) {
+      targetCtx.setLineDash([lw * 2.5, lw * 1.8]);
+      targetCtx.beginPath();
+      targetCtx.moveTo(tx(s.points[0].x), ty(s.points[0].y));
+      for (let i = 1; i < s.points.length; i++) targetCtx.lineTo(tx(s.points[i].x), ty(s.points[i].y));
+      targetCtx.closePath();
+      targetCtx.globalAlpha = 0.28; targetCtx.fill(); targetCtx.globalAlpha = 1;
+      targetCtx.stroke();
+    } else if (s.type === 'text') {
+      const fsize = Math.max(12, s.width * (isExport ? Math.max(3, imgCanvas.width / 180) : 4));
+      targetCtx.font = `bold ${fsize}px Tahoma, sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      targetCtx.lineWidth = fsize * 0.18;
+      targetCtx.strokeStyle = 'rgba(0,0,0,0.75)';
+      targetCtx.strokeText(s.text || '', x1, y1);
+      targetCtx.fillText(s.text || '', x1, y1);
+    }
+
+    if (s.label) {
+      const b = getShapeBounds(s);
+      const lx = tx((b.minX + b.maxX) / 2);
+      const ly = ty(b.maxY) + (isExport ? Math.max(18, imgCanvas.height * 0.028) : 16);
+      const fsize = isExport ? Math.max(14, imgCanvas.width * 0.022) : 13;
+      targetCtx.setLineDash([]);
+      targetCtx.font = `bold ${fsize}px Tahoma, sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      const w = targetCtx.measureText(s.label).width + 12;
+      targetCtx.fillStyle = 'rgba(7,21,34,0.85)';
+      targetCtx.fillRect(lx - w / 2, ly - fsize * 0.75, w, fsize * 1.5);
+      targetCtx.fillStyle = '#fff';
+      targetCtx.fillText(s.label, lx, ly);
+    }
+
+    targetCtx.restore();
+  }
+
+  function render() {
+    const cw = container.clientWidth, ch = container.clientHeight;
+    ctx.clearRect(0, 0, cw, ch);
+    if (!hasImage) return;
+
+    const fit = getBaseFit();
+    ctx.save();
+    ctx.translate(cw / 2 + offsetX, ch / 2 + offsetY);
+    ctx.scale(scale, scale);
+    ctx.translate(-cw / 2, -ch / 2);
+
+    ctx.drawImage(imgCanvas, fit.x, fit.y, fit.w, fit.h);
+    if (eraseMode && hasMask) {
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(maskCanvas, fit.x, fit.y, fit.w, fit.h);
+      ctx.globalAlpha = 1;
+    }
+
+    for (const s of shapes) drawShape(ctx, s, fit, false);
+
+    if (polyPoints.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = currentColor;
+      ctx.lineWidth = currentWidth;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(fit.x + polyPoints[0].x * fit.w, fit.y + polyPoints[0].y * fit.h);
+      for (let i = 1; i < polyPoints.length; i++) {
+        ctx.lineTo(fit.x + polyPoints[i].x * fit.w, fit.y + polyPoints[i].y * fit.h);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Selection bounding box & corner resize handle in screen space
+    const sel = shapes.find(s => s.id === selectedId);
+    if (sel && !eraseMode) {
+      const b = getShapeBounds(sel);
+      const tl = normToScreen(b.minX, b.minY);
+      const br = normToScreen(b.maxX, b.maxY);
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(tl.x - 6, tl.y - 6, (br.x - tl.x) + 12, (br.y - tl.y) + 12);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(br.x + 6, br.y + 6, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function getPointerPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!hasImage) return;
+    canvas.setPointerCapture(e.pointerId);
+    const pos = getPointerPos(e);
+    activePointers.set(e.pointerId, pos);
+
+    // 2-finger pinch zoom detection (prevents accidental shape drawing)
+    if (activePointers.size === 2) {
+      dragState = null;
+      isErasing = false;
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      lastPinchCenter = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      return;
+    }
+
+    const norm = screenToNorm(pos.x, pos.y);
+
+    if (eraseMode) {
+      isErasing = true;
+      drawMaskDot(norm.x, norm.y);
+      return;
+    }
+
+    if (currentTool === 'pan') {
+      dragState = { mode: 'pan', lastX: pos.x, lastY: pos.y };
+      return;
+    }
+
+    if (currentTool === 'spacePoly') {
+      polyPoints.push(norm);
+      polyConfirm.classList.add('show');
+      render();
+      return;
+    }
+
+    if (currentTool === 'select') {
+      const sel = shapes.find(s => s.id === selectedId);
+      if (sel && hitHandle(sel, pos.x, pos.y)) {
+        dragState = { mode: 'resize', shape: sel, startNorm: norm, snap: JSON.parse(JSON.stringify(sel)) };
+        return;
+      }
+      const hit = hitTest(norm.x, norm.y);
+      if (hit) {
+        selectedId = hit.id;
+        syncSelectionUI();
+        dragState = { mode: 'move', shape: hit, startNorm: norm, snap: JSON.parse(JSON.stringify(hit)) };
+        render();
+      } else {
+        selectedId = null;
+        syncSelectionUI();
+        render();
+      }
+      return;
+    }
+
+    if (currentTool === 'text') {
+      const txt = prompt('متن خود را وارد کنید:', '');
+      if (txt) {
+        const s = {
+          id: Date.now() + Math.random(),
+          type: 'text',
+          x1: norm.x, y1: norm.y, x2: norm.x, y2: norm.y,
+          text: txt,
+          color: currentColor,
+          width: currentWidth,
+          filled: false
+        };
+        shapes.push(s);
+        selectedId = s.id;
+        saveState(); syncSelectionUI(); render();
+      }
+      return;
+    }
+
+    // Create new tactical shape
+    const s = {
+      id: Date.now() + Math.random(),
+      type: currentTool,
+      x1: norm.x, y1: norm.y, x2: norm.x, y2: norm.y,
+      color: currentColor,
+      width: currentWidth,
+      filled: currentTool === 'spaceRect' ? true : currentFilled,
+      label: playerNameInput.value.trim(),
+      points: currentTool === 'path' ? [norm] : undefined
+    };
+    playerNameInput.value = '';
+    shapes.push(s);
+    selectedId = s.id;
+    dragState = { mode: 'draw', shape: s };
+    syncSelectionUI();
+    render();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const pos = getPointerPos(e);
+    activePointers.set(e.pointerId, pos);
+
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      if (lastPinchDist) {
+        scale = Math.max(0.5, Math.min(8, scale * (dist / lastPinchDist)));
+        offsetX += center.x - lastPinchCenter.x;
+        offsetY += center.y - lastPinchCenter.y;
+        updateZoomBadge();
+        render();
+      }
+      lastPinchDist = dist;
+      lastPinchCenter = center;
+      return;
+    }
+
+    const norm = screenToNorm(pos.x, pos.y);
+    if (eraseMode && isErasing) {
+      drawMaskDot(norm.x, norm.y);
+      return;
+    }
+    if (!dragState) return;
+
+    if (dragState.mode === 'pan') {
+      offsetX += pos.x - dragState.lastX;
+      offsetY += pos.y - dragState.lastY;
+      dragState.lastX = pos.x; dragState.lastY = pos.y;
+      render();
+    } else if (dragState.mode === 'draw') {
+      if (dragState.shape.type === 'path') {
+        dragState.shape.points.push(norm);
+      } else {
+        dragState.shape.x2 = norm.x;
+        dragState.shape.y2 = norm.y;
+      }
+      render();
+    } else if (dragState.mode === 'move') {
+      const dx = norm.x - dragState.startNorm.x;
+      const dy = norm.y - dragState.startNorm.y;
+      const sn = dragState.snap;
+      if (sn.points) {
+        dragState.shape.points = sn.points.map(p => ({ x: p.x + dx, y: p.y + dy }));
+      } else {
+        dragState.shape.x1 = sn.x1 + dx; dragState.shape.y1 = sn.y1 + dy;
+        dragState.shape.x2 = sn.x2 + dx; dragState.shape.y2 = sn.y2 + dy;
+      }
+      render();
+    } else if (dragState.mode === 'resize') {
+      const dx = norm.x - dragState.startNorm.x;
+      const dy = norm.y - dragState.startNorm.y;
+      if (!dragState.shape.points) {
+        dragState.shape.x2 = dragState.snap.x2 + dx;
+        dragState.shape.y2 = dragState.snap.y2 + dy;
+      }
+      render();
+    }
+  });
+
+  function endPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) { lastPinchDist = null; lastPinchCenter = null; }
+    if (isErasing) isErasing = false;
+    if (dragState && (dragState.mode === 'draw' || dragState.mode === 'move' || dragState.mode === 'resize')) {
+      saveState();
+    }
+    dragState = null;
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  // Player Removal (Inpainting)
+  function toggleEraseMode(force) {
+    eraseMode = typeof force === 'boolean' ? force : !eraseMode;
+    eraseModeBtn.classList.toggle('active', eraseMode);
+    eraseModeBtn.textContent = eraseMode ? 'قلم فعال است' : 'فعال‌سازی قلم';
+    render();
+  }
+  eraseModeBtn.onclick = () => toggleEraseMode();
+  brushSize.oninput = () => brushVal.textContent = brushSize.value;
+
+  function drawMaskDot(nx, ny) {
+    const px = nx * imgCanvas.width;
+    const py = ny * imgCanvas.height;
+    const r = Number(brushSize.value) * (imgCanvas.width / 600);
+    maskCtx.fillStyle = '#ff0000';
+    maskCtx.beginPath();
+    maskCtx.arc(px, py, Math.max(4, r), 0, Math.PI * 2);
+    maskCtx.fill();
+    hasMask = true;
+    applyEraseBtn.disabled = false;
+    clearMaskBtn.disabled = false;
+    render();
+  }
+
+  clearMaskBtn.onclick = () => {
+    maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+    hasMask = false;
+    applyEraseBtn.disabled = true;
+    clearMaskBtn.disabled = true;
+    render();
+  };
+
+  applyEraseBtn.onclick = () => {
+    if (!hasImage || !hasMask) return;
+    const w = imgCanvas.width, h = imgCanvas.height;
+    const imgData = imgCtx.getImageData(0, 0, w, h);
+    const mData = maskCtx.getImageData(0, 0, w, h).data;
+    const d = imgData.data;
+
+    // Simple multi-pass neighborhood diffusion inpainting
+    const isMasked = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) if (mData[i * 4 + 3] > 20) isMasked[i] = 1;
+
+    for (let pass = 0; pass < 14; pass++) {
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (!isMasked[idx]) continue;
+          let r = 0, g = 0, b = 0, c = 0;
+          const nbs = [idx - 1, idx + 1, idx - w, idx + w, idx - w - 1, idx + w + 1];
+          for (const n of nbs) {
+            if (!isMasked[n]) {
+              r += d[n * 4]; g += d[n * 4 + 1]; b += d[n * 4 + 2]; c++;
+            }
+          }
+          if (c > 0) {
+            d[idx * 4] = r / c;
+            d[idx * 4 + 1] = g / c;
+            d[idx * 4 + 2] = b / c;
+            if (pass % 2 === 1) isMasked[idx] = 0;
+          }
+        }
+      }
+    }
+    imgCtx.putImageData(imgData, 0, 0);
+    maskCtx.clearRect(0, 0, w, h);
+    hasMask = false;
+    applyEraseBtn.disabled = true;
+    clearMaskBtn.disabled = true;
+    pushImgHistory();
+    render();
+  };
+
+  undoImgBtn.onclick = () => {
+    if (imgHistory.length <= 1) return;
+    imgHistory.pop();
+    loadImageFromDataURL(imgHistory[imgHistory.length - 1]);
+    updateUndoRedoUI();
+  };
+
+  // Quality Enhancement
+  enhRange.oninput = () => enhVal.textContent = enhRange.value;
+  document.getElementById('applyEnhBtn').onclick = () => {
+    if (!hasImage) return;
+    if (!originalBeforeEnh) originalBeforeEnh = imgCanvas.toDataURL('image/png');
+    const lvl = Number(enhRange.value);
+    const tmp = document.createElement('canvas');
+    tmp.width = imgCanvas.width; tmp.height = imgCanvas.height;
+    const tctx = tmp.getContext('2d');
+    const contrast = 100 + lvl * 3.5;
+    const sat = 100 + lvl * 4;
+    const bright = 100 + lvl * 1.2;
+    tctx.filter = `contrast(${contrast}%) saturate(${sat}%) brightness(${bright}%)`;
+    tctx.drawImage(imgCanvas, 0, 0);
+    imgCtx.clearRect(0, 0, imgCanvas.width, imgCanvas.height);
+    imgCtx.drawImage(tmp, 0, 0);
+    showingBefore = false;
+    pushImgHistory();
+    render();
+  };
+  document.getElementById('beforeAfterBtn').onclick = () => {
+    if (!originalBeforeEnh || imgHistory.length === 0) return;
+    showingBefore = !showingBefore;
+    loadImageFromDataURL(showingBefore ? originalBeforeEnh : imgHistory[imgHistory.length - 1]);
+  };
+
+  // 2x Upscale
+  document.getElementById('upscaleBtn').onclick = () => {
+    if (!hasImage) return;
+    const tmp = document.createElement('canvas');
+    tmp.width = imgCanvas.width * 2;
+    tmp.height = imgCanvas.height * 2;
+    const tctx = tmp.getContext('2d');
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(imgCanvas, 0, 0, tmp.width, tmp.height);
+    imgCanvas.width = tmp.width;
+    imgCanvas.height = tmp.height;
+    imgCtx.drawImage(tmp, 0, 0);
+    maskCanvas.width = tmp.width;
+    maskCanvas.height = tmp.height;
+    pushImgHistory();
+    render();
+    alert('رزولوشن تصویر با موفقیت دو برابر شد و مختصات اشکال ثابت ماند.');
+  };
+
+  // Export final image
+  document.getElementById('exportBtn').onclick = () => {
+    if (!hasImage) return;
+    const out = document.createElement('canvas');
+    out.width = imgCanvas.width;
+    out.height = imgCanvas.height;
+    const octx = out.getContext('2d');
+    octx.drawImage(imgCanvas, 0, 0);
+    for (const s of shapes) drawShape(octx, s, null, true);
+    const a = document.createElement('a');
+    a.download = 'football-tactical-analysis.png';
+    a.href = out.toDataURL('image/png');
+    a.click();
+  };
+
+  saveState();
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
